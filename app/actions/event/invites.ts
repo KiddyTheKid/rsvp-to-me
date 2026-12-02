@@ -3,6 +3,7 @@
 import { eventActionMessage } from "./localization";
 
 import { resolveLocale, type Locale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { getTranslator, getRequestTranslator } from "@/i18n/server";
 
 import { revalidatePath } from "next/cache";
@@ -69,6 +70,7 @@ async function prepareInvitationRsvpInTransaction(
     throw new InvitationStateError("invitationConflict");
   }
   const isEmail = recipient.contact.includes("@");
+  const fallbackLocale = await getDefaultLocale();
   let locale: Locale;
   let rsvp;
   if (resolved.rsvp) {
@@ -87,7 +89,7 @@ async function prepareInvitationRsvpInTransaction(
     ) {
       throw new InvitationStateError("invitationReviewChanged");
     }
-    locale = resolveLocale(rsvp.user?.preferredLocale);
+    locale = resolveLocale(rsvp.user?.preferredLocale, fallbackLocale);
   } else {
     let user = await client.user.findFirst({
       where: isEmail
@@ -102,7 +104,7 @@ async function prepareInvitationRsvpInTransaction(
           : { phone: recipient.contact, role: "GUEST" },
       });
     }
-    locale = resolveLocale(user.preferredLocale);
+    locale = resolveLocale(user.preferredLocale, fallbackLocale);
     rsvp = await client.rSVP.create({
       data: {
         eventId,

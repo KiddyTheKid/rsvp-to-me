@@ -16,10 +16,16 @@ const mocks = vi.hoisted(() => ({
   mockRateLimit: vi.fn().mockResolvedValue({ success: true }),
   mockCookieGet: vi.fn(),
   mockRecipient: vi.fn().mockResolvedValue({ preferredLocale: null }),
+  mockSystemConfigFindMany: vi.fn().mockResolvedValue([]),
   mockHeadersGet: vi.fn().mockReturnValue("127.0.0.1"),
 }));
 
-vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.mockRecipient } } }));
+vi.mock("@/lib/db", () => ({
+  db: {
+    user: { findUnique: mocks.mockRecipient },
+    systemConfig: { findMany: mocks.mockSystemConfigFindMany },
+  },
+}));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth")>()),
   createLoginChallenge: mocks.mockCreateLoginChallenge,
@@ -306,6 +312,18 @@ describe("magic-link recipient language", () => {
       "known@example.com",
       expect.any(String),
       "en-US",
+      "012345"
+    );
+  });
+  it("uses the site default when neither the recipient nor the browser chose a language", async () => {
+    mocks.mockSystemConfigFindMany.mockResolvedValueOnce([
+      { key: "default_locale", value: "es-ES" },
+    ]);
+    await sendMagicLinkAction("known@example.com");
+    expect(mocks.mockSendMagicLinkEmail).toHaveBeenCalledWith(
+      "known@example.com",
+      expect.any(String),
+      "es-ES",
       "012345"
     );
   });

@@ -107,6 +107,7 @@ export type AdminFeedback = { type: "success" | "error"; message: string };
 
 export const VALID_TABS = [
   "overview",
+  "defaults",
   "users",
   "events",
   "invites",

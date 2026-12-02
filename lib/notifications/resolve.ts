@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import {
   CHANNELS,
   legacySettings,
@@ -158,11 +159,12 @@ export async function resolveRecipients(
   recheck = true
 ): Promise<NotificationRecipient[]> {
   const context = await loadRecipientContext(rows);
+  const fallbackLocale = await getDefaultLocale();
   return rows.map((row) => {
     const { policy, states } = routeFor(category, row, context, ceiling);
     return {
       id: row.id,
-      locale: resolveLocale(row.user?.preferredLocale),
+      locale: resolveLocale(row.user?.preferredLocale, fallbackLocale),
       ...readyRoutes(states),
       policy,
       ...(recheck

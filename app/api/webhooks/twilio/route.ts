@@ -1,4 +1,5 @@
 import { resolveLocale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { getTranslator } from "@/i18n/server";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -73,7 +74,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
 
   const phone = normalizePhone(from);
   const user = await db.user.findUnique({ where: { phone }, select: { preferredLocale: true } });
-  const t = await getTranslator(resolveLocale(user?.preferredLocale));
+  const t = await getTranslator(resolveLocale(user?.preferredLocale, await getDefaultLocale()));
   const newStatus = STATUS_MAP[rawBody];
   if (!newStatus) {
     return twiml(t("Sms.webhook.invalid"));

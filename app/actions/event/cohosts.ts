@@ -3,7 +3,7 @@
 import { eventActionMessage } from "./localization";
 
 import { resolveRecipientGroups } from "@/emails/recipients";
-import { DEFAULT_LOCALE } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { getTranslator } from "@/i18n/server";
 
 import { revalidatePath } from "next/cache";
@@ -90,7 +90,7 @@ export async function addCoHost(eventId: string, email: string, captchaToken?: s
   const inviteUrl = `${APP_URL}/auth/verify-cohost?token=${token}`;
 
   const groups = await resolveRecipientGroups([normalizedEmail], "email");
-  const locale = groups.keys().next().value ?? DEFAULT_LOCALE;
+  const locale = groups.keys().next().value ?? (await getDefaultLocale());
   const t = await getTranslator(locale);
   await sendCoHostInviteEmail(normalizedEmail, {
     locale,

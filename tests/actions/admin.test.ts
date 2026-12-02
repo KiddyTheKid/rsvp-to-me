@@ -196,6 +196,7 @@ import {
   createInviteCode,
   getSystemConfig,
   updateSystemConfig,
+  updateDefaultLocale,
   testEmailConfigAction,
   revokeInviteCode,
   getInviteCodes,
@@ -408,6 +409,28 @@ describe("app/actions/admin.ts", () => {
           create: { key: "open_registration", value: "true" },
         })
       );
+    });
+
+    it("exposes the built-in default locale when none is configured", async () => {
+      mockSystemConfigFindMany.mockResolvedValue([]);
+      const config = await getSystemConfig();
+      expect(config.default_locale).toBe("en-US");
+    });
+
+    it("stores a supported site default locale", async () => {
+      mockSystemConfigUpsert.mockResolvedValue({ key: "default_locale", value: "es-ES" });
+      const res = await updateDefaultLocale("es-ES");
+      expect(res).toEqual({ success: true });
+      expect(mockSystemConfigUpsert).toHaveBeenCalledWith({
+        where: { key: "default_locale" },
+        update: { value: "es-ES" },
+        create: { key: "default_locale", value: "es-ES" },
+      });
+    });
+
+    it("rejects an unsupported site default locale", async () => {
+      await expect(updateDefaultLocale("xx-XX")).rejects.toThrow("Unsupported locale");
+      expect(mockSystemConfigUpsert).not.toHaveBeenCalled();
     });
 
     it("skips updating sensitive config setting if the value is the mask placeholder", async () => {
@@ -777,6 +800,7 @@ describe("app/actions/admin.ts", () => {
         });
         mockSendWelcomeEmail.mockResolvedValue(undefined);
         mockMagicTokenCreate.mockResolvedValue({});
+        mockSystemConfigFindMany.mockResolvedValue([]);
       });
 
       it("returns error for missing email", async () => {
@@ -850,6 +874,21 @@ describe("app/actions/admin.ts", () => {
           "en-US"
         );
         expect(revalidatePath).toHaveBeenCalledWith("/admin");
+      });
+
+      it("sends the welcome email in the configured site default language", async () => {
+        mockUserFindUnique.mockResolvedValue(null);
+        mockUserCreate.mockResolvedValue({ id: "new-user-locale", email: "locale@example.com" });
+        mockSystemConfigFindMany.mockResolvedValue([{ key: "default_locale", value: "nl-NL" }]);
+
+        const res = await createAdminUser({ email: "locale@example.com", role: "GUEST" });
+
+        expect(res).toEqual({ success: true });
+        expect(mockSendWelcomeEmail).toHaveBeenCalledWith(
+          "locale@example.com",
+          expect.stringContaining("/auth/verify?token="),
+          "nl-NL"
+        );
       });
 
       it("still returns success if welcome email fails", async () => {

@@ -75,9 +75,12 @@ Redis. See `docs/admin/local-development.md` and `WORKFLOW.md`.
   order is not significant. `messages/en-US.json` defines catalog keys. `i18n/` owns safe English fallback, request resolution, and explicit-locale
   translators for background work. Only UI messages cross the client boundary.
 - `User.preferredLocale` stores an optional account preference. Request resolution
-  uses account, then validated browser cookie, then English. Preference writes
-  use the authenticated user's identity. Only successful LOGIN verification can
-  conditionally adopt an explicit browser choice for an account with no setting.
+  uses account, then validated browser cookie, then the administrator default from
+  `SystemConfig` key `default_locale` (read by `i18n/default-locale.ts`), then
+  English. Preference writes use the authenticated user's identity. Only successful
+  LOGIN verification can conditionally adopt an explicit browser choice for an
+  account with no setting. Background messages without a recipient preference use
+  the same administrator default.
 - `app/layout.tsx` waits for `connection()` so every document that passes
   through `proxy.ts` is rendered per request and can receive that request's
   CSP nonce.
@@ -131,7 +134,8 @@ Redis. See `docs/admin/local-development.md` and `WORKFLOW.md`.
 - `app/page.tsx` is the public landing page.
 - `app/e/[slug]/page.tsx` is the main public event page.
 - `app/(app)/dashboard/page.tsx` is the host dashboard.
-- `app/(app)/admin/page.tsx` is the administrator entry point.
+- `app/(app)/admin/page.tsx` is the administrator entry point. Its **Defaults** tab
+  writes the `default_locale` key through `updateDefaultLocale`.
 - `lib/docs.ts` loads English help articles as the canonical slug/order/audience
   registry and overlays complete articles from `docs/locales/<locale>/<audience>/`.
   Missing articles fall back wholly to English with their actual language and

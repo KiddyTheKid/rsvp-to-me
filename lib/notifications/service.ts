@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { createEmailNotificationAdapter } from "@/lib/email";
 import { createSmsNotificationAdapter } from "@/lib/sms";
 import { resolveLocale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { dispatchNotification } from "./dispatch";
 import {
   CHANNELS,
@@ -141,11 +142,12 @@ export async function resolveHostRecipients(
 ): Promise<NotificationRecipient[]> {
   const context = await loadOrganizerContext(eventId);
   if (!context) return [];
+  const fallbackLocale = await getDefaultLocale();
   return context.users.map((user): NotificationRecipient => {
     const { policy, states } = organizerRoute(context, user);
     return {
       id: user.id,
-      locale: resolveLocale(user.preferredLocale),
+      locale: resolveLocale(user.preferredLocale, fallbackLocale),
       ...readyRoutes(states),
       policy,
       ...(recheck

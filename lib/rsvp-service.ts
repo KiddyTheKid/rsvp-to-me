@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { withEventCapacityLock } from "@/lib/capacityLock";
 import { resolveEventAccess } from "@/lib/eventAccess";
 import { normalizePhone, matchesSmsPhone } from "@/lib/phone";
-import { resolveLocale } from "@/i18n/config";
+import { resolveLocale, type Locale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { notifyRsvp, notifyHostAlert } from "@/lib/notifications/service";
 import { logActivity } from "@/lib/activity";
 import { logSafe } from "@/lib/logger";
@@ -259,7 +260,8 @@ function notifyResponse(
     note: string | null;
   },
   locale: string | null | undefined,
-  firstResponse: boolean
+  firstResponse: boolean,
+  fallbackLocale: Locale
 ) {
   const statusText =
     rsvp.status === "GOING" ? "going" : rsvp.status === "MAYBE" ? "maybe" : "not going";
@@ -274,7 +276,7 @@ function notifyResponse(
   sendRsvpConfirmations(
     rsvp.id,
     {
-      locale: resolveLocale(locale),
+      locale: resolveLocale(locale, fallbackLocale),
       guestName: rsvp.guestName,
       eventTitle: event.title,
       eventSlug: event.slug,
@@ -414,7 +416,13 @@ export async function createGuestRsvp(input: AddInput, contactProofs?: unknown) 
     };
   });
   if (!result.success) return result;
-  notifyResponse(result.event, { ...result.rsvp, ...result.fields }, result.locale, true);
+  notifyResponse(
+    result.event,
+    { ...result.rsvp, ...result.fields },
+    result.locale,
+    true,
+    await getDefaultLocale()
+  );
   return {
     success: true as const,
     id: result.rsvp.id,
@@ -505,6 +513,12 @@ export async function updateGuestRsvp(
       saved.guestName
     ).catch(logSafe("guestRSVP"));
   }
-  notifyResponse(rsvp.event, saved, rsvp.user?.preferredLocale, firstResponse);
+  notifyResponse(
+    rsvp.event,
+    saved,
+    rsvp.user?.preferredLocale,
+    firstResponse,
+    await getDefaultLocale()
+  );
   return { success: true as const, rsvpId: rsvp.id, slug: rsvp.event.slug };
 }

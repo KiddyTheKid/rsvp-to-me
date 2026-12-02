@@ -17,6 +17,6 @@ export const menuLocales: Locale[] = [
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && Object.hasOwn(locales, value);
 }
-export function resolveLocale(value: unknown): Locale {
-  return isLocale(value) ? value : DEFAULT_LOCALE;
+export function resolveLocale(value: unknown, fallback: Locale = DEFAULT_LOCALE): Locale {
+  return isLocale(value) ? value : fallback;
 }

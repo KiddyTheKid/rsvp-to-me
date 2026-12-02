@@ -10,6 +10,7 @@ import { Menu } from "lucide-react";
 import DocsPanel, { type PanelDoc } from "@/components/docs/DocsPanel";
 import { APP_SHELL_THEME as T } from "@/lib/theme";
 import { Button } from "@/components/ui/Button";
+import { resolveLocale, type Locale } from "@/i18n/config";
 import { Toast } from "@/components/ui/Feedback";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { AppShell } from "@/components/ui/AppShell";
@@ -23,6 +24,7 @@ import {
   createInviteCode,
   revokeInviteCode,
   updateSystemConfig,
+  updateDefaultLocale,
   getAdminUsers,
   getAdminEvents,
   testEmailConfigAction,
@@ -44,6 +46,7 @@ import { EmailTab } from "./tabs/EmailTab";
 import { EventsTab } from "./tabs/EventsTab";
 import { InvitesTab } from "./tabs/InvitesTab";
 import { OverviewTab } from "./tabs/OverviewTab";
+import { DefaultsTab } from "./tabs/DefaultsTab";
 import { SmsTab } from "./tabs/SmsTab";
 import { ThemePresetModal } from "./tabs/ThemePresetModal";
 import { ThemesTab } from "./tabs/ThemesTab";
@@ -797,6 +800,22 @@ export default function AdminClient({
     });
   };
 
+  const handleDefaultLocaleChange = (nextLocale: Locale) => {
+    setFeedback(null);
+    const previousLocale = resolveLocale(config.default_locale);
+    setConfig((prev) => ({ ...prev, default_locale: nextLocale }));
+    startTransition(async () => {
+      try {
+        await updateDefaultLocale(nextLocale);
+        setFeedback({ type: "success", message: tr("defaultLanguageSaved") });
+      } catch (err) {
+        setConfig((prev) => ({ ...prev, default_locale: previousLocale }));
+        const message = err instanceof Error ? err.message : tr("failedToSaveDefaultLanguage");
+        setFeedback({ type: "error", message });
+      }
+    });
+  };
+
   const doSaveThemePreset = async (): Promise<boolean> => {
     if (!themePresetForm) return false;
     try {
@@ -929,6 +948,10 @@ export default function AdminClient({
       title: tr("overview2"),
       description: tr("aSnapshotOfUsersEventsAndRsvpsAcrossYour"),
     },
+    defaults: {
+      title: tr("defaults"),
+      description: tr("setTheLanguageUsedWhenSomeoneHasNotChosen"),
+    },
     users: {
       title: tr("userManagement"),
       description: tr("viewSearchAndManageAllRegisteredUsersAdjustRoles"),
@@ -1042,6 +1065,15 @@ export default function AdminClient({
           <div className="flex-1 min-w-0">
             {/* PANEL: OVERVIEW */}
             {activeTab === "overview" && <OverviewTab initialStats={initialStats} />}
+
+            {/* PANEL: DEFAULTS */}
+            {activeTab === "defaults" && (
+              <DefaultsTab
+                defaultLocale={resolveLocale(config.default_locale)}
+                onChange={handleDefaultLocaleChange}
+                isPending={isPending}
+              />
+            )}
 
             {/* PANEL: USERS */}
             {activeTab === "users" && (

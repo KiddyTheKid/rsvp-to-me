@@ -3,7 +3,8 @@ import { validPresetPresentation } from "@/lib/theme-preset-presentation";
 import { getLibraryIconSummaries, areLibraryIconIdsKnown } from "@/lib/effect-catalog";
 import { isLibraryIconIdShape } from "@/lib/effects";
 import { getRequestLocale, getRequestTranslator } from "@/i18n/server";
-import { DEFAULT_LOCALE } from "@/i18n/config";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE_CONFIG_KEY, getDefaultLocale } from "@/i18n/default-locale";
 
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
@@ -273,6 +274,10 @@ export async function getSystemConfig() {
     configMap["open_registration"] = process.env.OPEN_REGISTRATION ?? "false";
   }
 
+  if (!configMap.hasOwnProperty(DEFAULT_LOCALE_CONFIG_KEY)) {
+    configMap[DEFAULT_LOCALE_CONFIG_KEY] = DEFAULT_LOCALE;
+  }
+
   // Guest messaging channel toggles
   if (!configMap.hasOwnProperty("email_enabled")) {
     configMap["email_enabled"] = "true";
@@ -398,6 +403,22 @@ export async function updateSystemConfig(key: string, value: string) {
 
   revalidatePath("/admin");
   return { success: true };
+}
+
+/** Sets the site-wide language used when someone has not chosen one. */
+export async function updateDefaultLocale(locale: string) {
+  await assertAdmin();
+  if (!isLocale(locale)) throw new Error("Unsupported locale");
+
+  await db.systemConfig.upsert({
+    where: { key: DEFAULT_LOCALE_CONFIG_KEY },
+    update: { value: locale },
+    create: { key: DEFAULT_LOCALE_CONFIG_KEY, value: locale },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  return { success: true as const };
 }
 
 export async function testEmailConfigAction(data: {
@@ -955,7 +976,7 @@ export async function createAdminUser(data: {
   const magicLink = `${appUrl}/auth/verify?token=${token}`;
 
   try {
-    await sendWelcomeEmail(email, magicLink, DEFAULT_LOCALE);
+    await sendWelcomeEmail(email, magicLink, await getDefaultLocale());
   } catch (err) {
     console.error("[admin:create-user] Failed to send welcome email:", err);
   }

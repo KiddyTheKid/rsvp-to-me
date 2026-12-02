@@ -17,14 +17,15 @@ The Admin Panel gives you a complete view of your RSVP to Me installation: every
 1. [Accessing the Admin Panel](#accessing-the-admin-panel)
 2. [Getting Admin Access](#getting-admin-access)
 3. [Overview](#overview)
-4. [User Management](#user-management)
-5. [Event Moderation](#event-moderation)
-6. [Host Settings (Invite Codes & Registration)](#host-settings-invite-codes--registration)
-7. [Email Settings](#email-settings)
-8. [SMS Settings](#sms-settings)
-9. [Database Backups](#database-backups)
-10. [Theme Presets](#theme-presets)
-11. [Admin Security Notes](#admin-security-notes)
+4. [Defaults](#defaults)
+5. [User Management](#user-management)
+6. [Event Moderation](#event-moderation)
+7. [Host Settings (Invite Codes & Registration)](#host-settings-invite-codes--registration)
+8. [Email Settings](#email-settings)
+9. [SMS Settings](#sms-settings)
+10. [Database Backups](#database-backups)
+11. [Theme Presets](#theme-presets)
+12. [Admin Security Notes](#admin-security-notes)
 
 ---
 
@@ -94,6 +95,19 @@ The **Overview** tab shows a snapshot of your installation:
 | **Total RSVPs**  | The sum of all RSVPs submitted by guests across all events.   |
 | **Check-ins**    | Active whole-party check-ins recorded from event guest lists. |
 | **Invite Codes** | The number of active host-registration invite codes.          |
+
+---
+
+## Defaults
+
+Go to `/admin` > **Defaults** to set the installation's default language. It is used for
+visitors and accounts that have not chosen a language, including email, SMS and notification
+messages sent to recipients without a saved preference. People can still choose their own
+language from the header; that choice always wins. English remains the built-in fallback if
+the setting is missing or unsupported.
+
+The change saves immediately and confirms with a short message. A failed save restores the
+previous value.
 
 ---
 

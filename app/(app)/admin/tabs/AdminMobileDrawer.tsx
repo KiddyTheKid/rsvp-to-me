@@ -100,6 +100,7 @@ export function AdminMobileDrawer({
               {(
                 [
                   { id: "overview", label: tr("overview2") },
+                  { id: "defaults", label: tr("defaults") },
                   { id: "users", label: tr("userManagement") },
                   { id: "events", label: tr("eventModeration") },
                   { id: "invites", label: tr("hostSettings") },

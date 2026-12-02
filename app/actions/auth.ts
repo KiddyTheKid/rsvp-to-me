@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
 import { resolveLocale, LOCALE_COOKIE } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { getRequestTranslator } from "@/i18n/server";
 import {
   createLoginChallenge,
@@ -58,7 +59,8 @@ export async function startAdminSetupAction(
     select: { preferredLocale: true },
   });
   const locale = resolveLocale(
-    recipient?.preferredLocale ?? (await cookies()).get(LOCALE_COOKIE)?.value
+    recipient?.preferredLocale ?? (await cookies()).get(LOCALE_COOKIE)?.value,
+    await getDefaultLocale()
   );
   try {
     await sendMagicLinkEmail(email, challenge.link, locale, challenge.code);
@@ -125,10 +127,11 @@ export async function sendMagicLinkAction(
     where: loginIdentifierWhere(identifier),
     select: { preferredLocale: true },
   });
+  const fallbackLocale = await getDefaultLocale();
   const recipientLocale =
     recipient?.preferredLocale != null
-      ? resolveLocale(recipient.preferredLocale)
-      : resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+      ? resolveLocale(recipient.preferredLocale, fallbackLocale)
+      : resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value, fallbackLocale);
   try {
     if (isPhone) {
       await sendMagicLinkSms(identifier, challenge.link, recipientLocale, challenge.code);
@@ -181,10 +184,11 @@ export async function registerHostAction(
         where: loginIdentifierWhere(email),
         select: { preferredLocale: true },
       });
+      const fallbackLocale = await getDefaultLocale();
       const locale =
         recipient?.preferredLocale != null
-          ? resolveLocale(recipient.preferredLocale)
-          : resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+          ? resolveLocale(recipient.preferredLocale, fallbackLocale)
+          : resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value, fallbackLocale);
       await sendMagicLinkEmail(email, challenge.link, locale, challenge.code);
     }
   }

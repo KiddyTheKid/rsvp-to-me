@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { assertHostOrCohost } from "@/lib/auth-guards";
 import { rateLimit } from "@/lib/rateLimit";
 import { resolveLocale } from "@/i18n/config";
+import { getDefaultLocale } from "@/i18n/default-locale";
 import { effectCatalogSize, searchLibraryIcons } from "@/lib/effect-catalog";
 import {
   EFFECT_SEARCH_MAX_QUERY_LENGTH,
@@ -67,7 +68,7 @@ async function handleGet(request: NextRequest) {
 
     const result = await searchLibraryIcons({
       query,
-      locale: resolveLocale(params.get("locale")),
+      locale: resolveLocale(params.get("locale"), await getDefaultLocale()),
       offset,
     });
     return NextResponse.json(result, { headers: NO_STORE });
